@@ -1,82 +1,90 @@
-# saas-barber-api
+# SaaS Barber API
 
-This project uses Quarkus, the Supersonic Subatomic Java Framework.
+API REST de um SaaS para barbearias, feita em Java com Quarkus: cadastro de barbearias, barbeiros, serviços e clientes, e agendamento de horários.
 
-If you want to learn more about Quarkus, please visit its website: <https://quarkus.io/>.
+## Sobre
 
-## Running the application in dev mode
+Cada barbearia tem seus barbeiros, serviços (com preço e duração) e clientes. O cliente se cadastra e agenda um serviço com um barbeiro; a API calcula o fim do atendimento pela duração do serviço e recusa o horário se o barbeiro já estiver ocupado. O agendamento nasce pendente e o barbeiro ou o administrador confirma ou cancela.
 
-You can run your application in dev mode that enables live coding using:
+Perfis de acesso (JWT):
 
-```shell script
+- `ADMIN`: gerencia barbearias, barbeiros, serviços, clientes e usuários.
+- `BARBEIRO`: vê a própria agenda e o dashboard, confirma e cancela agendamentos.
+- `CLIENTE`: consulta barbearias, barbeiros e serviços e faz agendamentos.
+
+## Funcionalidades
+
+- Login com JWT assinado por chave RSA e senha com BCrypt.
+- Cadastro público de cliente.
+- CRUD de barbearias, barbeiros, serviços e usuários, com desativação em vez de exclusão.
+- Agendamento com checagem de conflito de horário do barbeiro.
+- Status do agendamento: `PENDENTE`, `CONFIRMADO` e `CANCELADO`.
+- Dashboard da barbearia: agendamentos de hoje, atendimentos ativos, faturamento do dia, barbeiros ativos e próximos agendamentos.
+- Upload de imagens para o Cloudflare R2 (API compatível com S3).
+- Dados iniciais de exemplo em `import.sql`.
+
+## Endpoints principais
+
+| Método | Rota | O que faz |
+| --- | --- | --- |
+| POST | `/auth/login` | Login, devolve o token JWT |
+| POST | `/clientes` | Cadastro público de cliente |
+| GET/POST | `/barbearias` | Lista e cadastra barbearias |
+| GET/PUT/DELETE | `/barbearias/{id}` | Busca, atualiza ou desativa uma barbearia |
+| POST | `/barbeiros` | Cadastra um barbeiro |
+| GET | `/barbeiros/barbearia/{barbeariaId}` | Barbeiros de uma barbearia |
+| POST | `/servicos` | Cadastra um serviço |
+| GET | `/servicos/barbearia/{barbeariaId}` | Serviços de uma barbearia |
+| POST | `/agendamentos` | Cria um agendamento |
+| GET | `/agendamentos/barbearia/{barbeariaId}` | Agendamentos da barbearia |
+| GET | `/agendamentos/barbeiro/{barbeiroId}` | Agenda de um barbeiro |
+| PUT | `/agendamentos/{id}/confirmar` | Confirma o agendamento |
+| PUT | `/agendamentos/{id}/cancelar` | Cancela o agendamento |
+| GET | `/dashboard` | Indicadores da barbearia |
+| POST | `/usuarios` | Cria usuário (admin) |
+| POST | `/upload` | Envia uma imagem para o R2 e devolve a URL |
+
+## Tecnologias
+
+- Java 21
+- Quarkus 3.30 (REST, Jackson, Hibernate ORM com Panache, Hibernate Validator, SmallRye JWT)
+- PostgreSQL
+- jBCrypt
+- AWS SDK for Java (S3) apontado para o Cloudflare R2
+
+## Como rodar
+
+Pré-requisitos: JDK 21 e PostgreSQL rodando em `localhost:5432` com um banco `barber` (usuário e senha em `src/main/resources/application.properties`).
+
+```bash
 ./mvnw quarkus:dev
 ```
 
-> **_NOTE:_**  Quarkus now ships with a Dev UI, which is available in dev mode only at <http://localhost:8080/q/dev/>.
+A API sobe em `http://localhost:8080`. O schema é recriado a cada início (`drop-and-create`) e carrega os dados de `import.sql`. O CORS libera `http://localhost:3000`, onde roda o front.
 
-## Packaging and running the application
+## Variáveis de ambiente
 
-The application can be packaged using:
+- `R2_ACCESS_KEY`, `R2_SECRET_KEY`: credenciais do Cloudflare R2 para o upload de imagens.
 
-```shell script
-./mvnw package
+## Estrutura
+
+```
+src/main/java/br/com/saasbarber/
+  config/       filtro de CORS
+  domain/       entidades (Barbearia, Barbeiro, Servico, Cliente, Agendamento, Usuario) e enums
+  dto/          requests e responses
+  repository/   repositórios Panache
+  resource/     endpoints REST
+  service/      regras de negócio, token JWT e storage R2
+src/main/resources/
+  application.properties
+  import.sql
 ```
 
-It produces the `quarkus-run.jar` file in the `target/quarkus-app/` directory.
-Be aware that it’s not an _über-jar_ as the dependencies are copied into the `target/quarkus-app/lib/` directory.
+## Projetos relacionados
 
-The application is now runnable using `java -jar target/quarkus-app/quarkus-run.jar`.
+- Front-end: [saas-barber-front](https://github.com/rafaelsdiniz/saas-barber-front)
 
-If you want to build an _über-jar_, execute the following command:
+---
 
-```shell script
-./mvnw package -Dquarkus.package.jar.type=uber-jar
-```
-
-The application, packaged as an _über-jar_, is now runnable using `java -jar target/*-runner.jar`.
-
-## Creating a native executable
-
-You can create a native executable using:
-
-```shell script
-./mvnw package -Dnative
-```
-
-Or, if you don't have GraalVM installed, you can run the native executable build in a container using:
-
-```shell script
-./mvnw package -Dnative -Dquarkus.native.container-build=true
-```
-
-You can then execute your native executable with: `./target/saas-barber-api-1.0.0-SNAPSHOT-runner`
-
-If you want to learn more about building native executables, please consult <https://quarkus.io/guides/maven-tooling>.
-
-## Related Guides
-
-- REST ([guide](https://quarkus.io/guides/rest)): A Jakarta REST implementation utilizing build time processing and Vert.x. This extension is not compatible with the quarkus-resteasy extension, or any of the extensions that depend on it.
-- Security Jakarta Persistence Reactive ([guide](https://quarkus.io/guides/security-getting-started)): Secure your applications with username/password stored in a database via Jakarta Persistence
-- Hibernate Validator ([guide](https://quarkus.io/guides/validation)): Validate object properties (field, getter) and method parameters for your beans (REST, CDI, Jakarta Persistence)
-- SmallRye OpenAPI ([guide](https://quarkus.io/guides/openapi-swaggerui)): Document your REST APIs with OpenAPI - comes with Swagger UI
-- REST Jackson ([guide](https://quarkus.io/guides/rest#json-serialisation)): Jackson serialization support for Quarkus REST. This extension is not compatible with the quarkus-resteasy extension, or any of the extensions that depend on it
-- Hibernate ORM with Panache ([guide](https://quarkus.io/guides/hibernate-orm-panache)): Simplify your persistence code for Hibernate ORM via the active record or the repository pattern
-- SmallRye JWT ([guide](https://quarkus.io/guides/security-jwt)): Secure your applications with JSON Web Token
-- JDBC Driver - PostgreSQL ([guide](https://quarkus.io/guides/datasource)): Connect to the PostgreSQL database via JDBC
-
-## Provided Code
-
-### Hibernate ORM
-
-Create your first JPA entity
-
-[Related guide section...](https://quarkus.io/guides/hibernate-orm)
-
-[Related Hibernate with Panache section...](https://quarkus.io/guides/hibernate-orm-panache)
-
-
-### REST
-
-Easily start your REST Web Services
-
-[Related guide section...](https://quarkus.io/guides/getting-started-reactive#reactive-jax-rs-resources)
+Desenvolvido por [Rafael Diniz](https://www.rafaeldiniz.dev).
