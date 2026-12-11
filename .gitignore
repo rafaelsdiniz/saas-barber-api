@@ -43,3 +43,7 @@ nb-configuration.xml
 /.quarkus/cli/plugins/
 # TLS Certificates
 .certs/
+
+# Chaves do JWT (geradas por scripts/gerar-chaves-jwt.sh)
+keys/
+*.pem

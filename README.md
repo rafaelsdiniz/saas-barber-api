@@ -54,6 +54,8 @@ Perfis de acesso (JWT):
 
 ## Como rodar
 
+> **Chaves do JWT:** antes de rodar pela primeira vez, gere o par de chaves de desenvolvimento com `./scripts/gerar-chaves-jwt.sh` (ficam em `keys/`, fora do git). Em produção, aponte `JWT_PRIVATE_KEY_LOCATION` e `JWT_PUBLIC_KEY_LOCATION` para as chaves do servidor.
+
 Pré-requisitos: JDK 21 e PostgreSQL rodando em `localhost:5432` com um banco `barber` (usuário e senha em `src/main/resources/application.properties`).
 
 ```bash
